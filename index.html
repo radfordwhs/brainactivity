@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brain Time Machine: Adolescent vs Adult Brain</title>
+<style>
+  :root{
+    --ink:#1b1f3b; --blue:#3b5bdb; --coral:#e5484d; --teal:#12a594; --amber:#f5a524;
+    --paper:#ffffff; --soft:#f1f3fb; --line:#cfd4ea; --muted:#4a4f78;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:#f6f7fc;line-height:1.45;padding-bottom:60px;}
+  .wrap{max-width:980px;margin:0 auto;padding:0 18px;}
+
+  .hud{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.95);border-bottom:2px solid var(--ink);padding:10px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;}
+  .hud-title{font-weight:800;font-size:1.05rem;display:flex;align-items:center;gap:8px;}
+  .hud-title .dot{width:12px;height:12px;border-radius:50%;background:var(--amber);border:2px solid var(--ink);}
+  .hud-right{display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+  .path{display:flex;gap:6px;align-items:center;font-size:.75rem;color:var(--muted);font-weight:700;}
+  .node{width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid var(--ink);transition:background .3s;}
+  .node.done{background:var(--teal);}
+  .node.now{background:var(--amber);}
+  .score{font-weight:800;background:var(--ink);color:#fff;border-radius:999px;padding:6px 14px;font-size:.95rem;}
+
+  .hero{padding:28px 0 14px;}
+  .tag{display:inline-block;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;background:var(--ink);color:#fff;padding:3px 9px;border-radius:3px;margin-bottom:8px;}
+  h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.05;margin:0 0 8px;letter-spacing:-.5px;}
+  h1 .a{color:var(--amber);} h1 .b{color:var(--blue);}
+  .hero p{margin:0;color:var(--muted);max-width:62ch;}
+
+  section.stage{background:#fff;border:2.5px solid var(--ink);border-radius:16px;padding:20px;margin:18px 0;}
+  section.stage h2{margin:0 0 2px;font-size:1.3rem;display:flex;gap:10px;align-items:center;}
+  .num{font-size:.75rem;background:var(--amber);border:2px solid var(--ink);border-radius:6px;padding:2px 8px;}
+  .sub{color:var(--muted);margin:0 0 14px;font-size:.93rem;}
+
+  /* Stage 1 */
+  .slider-box{background:var(--soft);border:2px solid var(--ink);border-radius:12px;padding:14px 16px;margin-bottom:14px;}
+  .age-row{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px;}
+  .age-big{font-size:2.4rem;font-weight:800;line-height:1;}
+  .age-big small{font-size:1rem;font-weight:700;color:var(--muted);}
+  .stage-label{font-weight:800;padding:3px 10px;border-radius:999px;background:var(--amber);border:2px solid var(--ink);font-size:.82rem;}
+  .year9{font-size:.78rem;font-weight:800;color:var(--blue);}
+  input[type=range]{width:100%;height:34px;accent-color:var(--blue);cursor:pointer;}
+  .ticks{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);font-weight:700;padding:0 4px;}
+  .desc{margin:8px 0 0;font-size:.95rem;min-height:2.9em;}
+
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+  .card{border:2px solid var(--ink);border-radius:12px;padding:10px 12px;background:#fff;}
+  .card h3{margin:0 0 4px;font-size:.95rem;}
+  svg{display:block;width:100%;height:auto;}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.75rem;margin-top:6px;}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;border:1.5px solid var(--ink);vertical-align:-1px;margin-right:4px;}
+
+  .meters{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px;}
+  .meter{border:2px solid var(--ink);border-radius:12px;padding:8px 12px;}
+  .meter b{font-size:.8rem;display:block;margin-bottom:5px;}
+  .bar{height:14px;border-radius:7px;border:2px solid var(--ink);background:#eef0f9;overflow:hidden;}
+  .bar>div{height:100%;transition:width .15s;}
+  .pct{font-size:.8rem;font-weight:800;margin-top:3px;}
+
+  .mission{border:2.5px dashed var(--teal);background:#e6f7f4;border-radius:12px;padding:12px 14px;}
+  .mission .mt{font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#0b7566;}
+  .mission .q{font-size:1.02rem;font-weight:700;margin:2px 0 8px;}
+  .btn{font-family:inherit;font-weight:800;font-size:.92rem;background:var(--ink);color:#fff;border:none;border-radius:10px;padding:10px 18px;cursor:pointer;}
+  .btn:hover{background:var(--blue);}
+  .btn:disabled{opacity:.35;cursor:not-allowed;}
+  .btn.alt{background:#fff;color:var(--ink);border:2px solid var(--ink);}
+  .fb{margin-top:8px;font-size:.92rem;font-weight:700;min-height:1.4em;}
+  .fb.ok{color:#0b7566;} .fb.no{color:#b42318;}
+
+  /* Stage 2 */
+  .sortcard{background:var(--soft);border:2.5px solid var(--ink);border-radius:14px;padding:18px;text-align:center;font-size:1.15rem;font-weight:700;margin-bottom:12px;min-height:84px;display:flex;align-items:center;justify-content:center;}
+  .prog{font-size:.75rem;font-weight:800;color:var(--muted);letter-spacing:.08em;margin-bottom:6px;}
+  .buckets{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .bucket{border-radius:12px;padding:10px 12px;border:2.5px solid var(--ink);min-height:150px;}
+  .bucket.ado{background:#fff4d6;border-color:var(--amber);}
+  .bucket.adu{background:#e7edff;border-color:var(--blue);}
+  .bucket button.pick{width:100%;font-family:inherit;font-weight:800;font-size:1rem;border:2px solid var(--ink);border-radius:10px;padding:10px;cursor:pointer;background:#fff;color:var(--ink);margin-bottom:8px;}
+  .bucket.ado button.pick:hover:not(:disabled){background:var(--amber);}
+  .bucket.adu button.pick:hover:not(:disabled){background:var(--blue);color:#fff;}
+  .bucket button.pick:disabled{opacity:.45;cursor:not-allowed;}
+  .chip{display:block;font-size:.78rem;background:#fff;border:1.5px solid var(--ink);border-radius:8px;padding:4px 8px;margin-bottom:5px;}
+  .chip.miss{border-style:dashed;}
+  .explain{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--soft);border:1.5px solid var(--line);font-size:.9rem;display:none;}
+  .explain.show{display:block;}
+
+  /* Stage 3 */
+  .scn{background:var(--soft);border:2.5px solid var(--ink);border-radius:14px;padding:14px 16px;margin-bottom:10px;font-size:1.02rem;font-weight:700;}
+  .opts{display:flex;flex-direction:column;gap:8px;}
+  .opt{font-family:inherit;text-align:left;font-size:.95rem;padding:12px 14px;border-radius:10px;border:2px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;}
+  .opt:hover:not(:disabled){background:#e7edff;}
+  .opt.correct{background:#d3f4ec;border-color:var(--teal);}
+  .opt.wrong{background:#ffe3e3;border-color:var(--coral);}
+  .opt:disabled{cursor:default;}
+
+  /* Summary */
+  .summary{text-align:center;padding:20px 8px;}
+  .big{font-size:3.4rem;font-weight:800;color:var(--blue);line-height:1;}
+  .badge{font-size:1.7rem;font-weight:800;color:var(--amber);-webkit-text-stroke:1px var(--ink);margin:6px 0 2px;}
+  .exit{margin:16px auto 0;max-width:560px;border:2.5px solid var(--teal);background:#e6f7f4;border-radius:12px;padding:12px 14px;text-align:left;}
+  .hidden{display:none !important;}
+  .footer{font-size:.75rem;color:var(--muted);margin-top:14px;}
+
+  @media (max-width:700px){
+    .two,.meters,.buckets{grid-template-columns:1fr;}
+    section.stage{padding:14px;}
+  }
+  @media (prefers-reduced-motion:reduce){.bar>div{transition:none;}}
+</style>
+</head>
+<body>
+
+<div class="hud">
+  <div class="hud-title"><span class="dot"></span>Brain Time Machine</div>
+  <div class="hud-right">
+    <div class="path" aria-label="Progress"><span class="node now" id="n1"></span><span class="node" id="n2"></span><span class="node" id="n3"></span></div>
+    <div class="score"><span id="score">0</span> synapse pts</div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="hero">
+    <span class="tag">Year 9 PDHPE · Brain development</span>
+    <h1>Adolescent vs adult brain: <span class="a">travel</span> through <span class="b">time</span></h1>
+    <p>Drag the age slider from 10 to 30 and watch the brain change. Then sort real behaviours and choose strategies that help your brain make good decisions. Earn synapse points as you go.</p>
+  </div>
+
+  <!-- STAGE 1 -->
+  <section class="stage" id="st1">
+    <h2><span class="num">1</span> Age Explorer</h2>
+    <p class="sub">Drag the slider. Everything below updates as the brain develops.</p>
+
+    <div class="slider-box">
+      <div class="age-row">
+        <div class="age-big"><span id="ageNum">15</span> <small>years old</small></div>
+        <span class="stage-label" id="stageLabel">Mid adolescence</span>
+        <span class="year9" id="y9"></span>
+      </div>
+      <input type="range" id="age" min="10" max="30" step="1" value="15" aria-label="Age in years">
+      <div class="ticks"><span>10</span><span>15</span><span>20</span><span>25</span><span>30</span></div>
+      <p class="desc" id="desc" aria-live="polite"></p>
+    </div>
+
+    <div class="two">
+      <div class="card">
+        <h3>Inside the brain (side view)</h3>
+        <svg viewBox="0 0 300 230" role="img" aria-label="Brain diagram that changes with age">
+          <defs>
+            <clipPath id="clipB"><path d="M62,112 C44,64 92,22 150,24 C206,20 256,48 260,98 C264,128 246,146 226,152 C224,164 208,170 196,160 C186,176 150,180 130,168 C118,176 100,172 92,158 C70,152 64,134 62,112 Z"/></clipPath>
+            <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="7" height="7" fill="#dbe4ff"/><line x1="0" y1="0" x2="0" y2="7" stroke="#3b5bdb" stroke-width="2.6"/>
+            </pattern>
+          </defs>
+          <ellipse cx="226" cy="158" rx="30" ry="22" fill="#cfd4ea" stroke="#1b1f3b" stroke-width="2"/>
+          <path d="M170,168 L176,214 Q186,222 198,214 L196,162 Z" fill="#cfd4ea" stroke="#1b1f3b" stroke-width="2"/>
+          <path d="M62,112 C44,64 92,22 150,24 C206,20 256,48 260,98 C264,128 246,146 226,152 C224,164 208,170 196,160 C186,176 150,180 130,168 C118,176 100,172 92,158 C70,152 64,134 62,112 Z" fill="#f1f3fb" stroke="#1b1f3b" stroke-width="2.5"/>
+          <g clip-path="url(#clipB)">
+            <ellipse cx="94" cy="92" rx="50" ry="56" fill="url(#hatch)" stroke="#3b5bdb" stroke-width="2"/>
+            <ellipse id="pfcSolid" cx="94" cy="92" rx="50" ry="56" fill="#3b5bdb" opacity="0.5"/>
+            <path d="M150,60 C170,90 168,120 160,150 M205,50 C215,85 212,115 200,140 M110,150 C140,140 170,150 190,150" fill="none" stroke="#b9c0e0" stroke-width="2" stroke-linecap="round"/>
+          </g>
+          <path id="link" d="M150 128 C128,118 118,108 108,98" fill="none" stroke="#1b1f3b" stroke-width="3" stroke-linecap="round"/>
+          <circle id="glow" cx="150" cy="128" r="26" fill="#e5484d" opacity="0.2"/>
+          <circle id="amy" cx="150" cy="128" r="14" fill="#e5484d" stroke="#1b1f3b" stroke-width="2"/>
+          <g font-family="Arial, sans-serif" font-weight="700" font-size="12" fill="#1b1f3b">
+            <text x="12" y="30">Prefrontal</text><text x="12" y="44">cortex</text>
+            <line x1="52" y1="48" x2="74" y2="70" stroke="#1b1f3b" stroke-width="1.5"/>
+            <text x="22" y="214">Amygdala</text>
+            <line x1="86" y1="206" x2="140" y2="134" stroke="#1b1f3b" stroke-width="1.5"/>
+          </g>
+        </svg>
+        <div class="legend">
+          <span><i style="background:#3b5bdb"></i>Prefrontal cortex (planning, judgement)</span>
+          <span><i style="background:#e5484d"></i>Amygdala (emotion, instinct)</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Wiring: use it or lose it</h3>
+        <svg viewBox="0 0 300 200" id="net" role="img" aria-label="Network of brain connections that is pruned with age"></svg>
+        <div class="legend">
+          <span><i style="background:#f5a524"></i>Weak connections get pruned</span>
+          <span><i style="background:#12a594"></i>Busy connections get stronger (myelin)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="meters">
+      <div class="meter"><b>Planning and self-control</b><div class="bar"><div id="bCt" style="background:#3b5bdb"></div></div><div class="pct" id="pCt"></div></div>
+      <div class="meter"><b>Reward-seeking and emotion</b><div class="bar"><div id="bRw" style="background:#e5484d"></div></div><div class="pct" id="pRw"></div></div>
+      <div class="meter"><b>Connections remaining</b><div class="bar"><div id="bCn" style="background:#f5a524"></div></div><div class="pct" id="pCn"></div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px;">
+      <h3>Concept chart: gas pedal arrives before the brakes</h3>
+      <svg viewBox="0 0 500 220" id="chart" role="img" aria-label="Chart of reward-seeking and self-control from age 10 to 30"></svg>
+      <p class="sub" style="margin:4px 0 0;font-size:.78rem;">Concept diagram, not exact data. The shaded band is Year 9 (about 14 to 15).</p>
+    </div>
+
+    <div class="mission">
+      <div class="mt" id="mTag">Mission 1 of 2</div>
+      <div class="q" id="mQ"></div>
+      <button class="btn" id="lock">Lock in this age</button>
+      <div class="fb" id="mFb" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- STAGE 2 -->
+  <section class="stage hidden" id="st2">
+    <h2><span class="num">2</span> Sort the Behaviours</h2>
+    <p class="sub">Is this behaviour more typical of the adolescent brain or the adult brain? These are tendencies, not rules.</p>
+    <div class="prog" id="sortProg"></div>
+    <div class="sortcard" id="sortCard"></div>
+    <div class="buckets">
+      <div class="bucket ado"><button class="pick" id="pickAdo">Adolescent brain</button><div id="listAdo"></div></div>
+      <div class="bucket adu"><button class="pick" id="pickAdu">Adult brain</button><div id="listAdu"></div></div>
+    </div>
+    <div class="explain" id="sortExplain"></div>
+    <button class="btn" id="sortNext" style="margin-top:10px;" disabled>Next card</button>
+  </section>
+
+  <!-- STAGE 3 -->
+  <section class="stage hidden" id="st3">
+    <h2><span class="num">3</span> Pause Button</h2>
+    <p class="sub">Which choice gives your prefrontal cortex time to catch up, or helps a mate? Pick the best one.</p>
+    <div class="prog" id="scProg"></div>
+    <div class="scn" id="scText"></div>
+    <div class="opts" id="scOpts"></div>
+    <div class="explain" id="scExplain"></div>
+    <button class="btn" id="scNext" style="margin-top:10px;" disabled>Next scenario</button>
+  </section>
+
+  <!-- SUMMARY -->
+  <section class="stage hidden" id="sum">
+    <div class="summary">
+      <div class="tag">Mission complete</div>
+      <div class="big" id="fin">0</div>
+      <div class="badge" id="badge"></div>
+      <div id="badgeSub"></div>
+      <div class="exit"><b>Exit ticket:</b> Next time I notice a strong reaction before I have thought something through, I will ______________________.</div>
+      <p style="margin-top:16px;"><button class="btn alt" onclick="location.reload()">Play again</button></p>
+    </div>
+  </section>
+
+  <p class="footer">Concept illustrations, not to scale. Ages are approximate and vary between people. Nothing you do here is saved or sent anywhere. If you or a friend are struggling, talk to the school counsellor, call Kids Helpline on 1800 55 1800 or headspace on 1800 650 890.</p>
+</div>
+
+<script>
+/* ---------- helpers ---------- */
+var score = 0;
+function addScore(n){ score += n; document.getElementById("score").textContent = score; }
+function $(id){ return document.getElementById(id); }
+function shuffle(a){ a = a.slice(); for (var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function setNode(n, cls){ var e=$("n"+n); e.className="node "+cls; }
+
+/* ---------- curve model (concept) ---------- */
+var RW = [[10,.22],[12,.40],[14,.70],[16,.92],[17,1.0],[19,.88],[22,.66],[26,.52],[30,.46]];
+var CT = [[10,.12],[12,.22],[14,.32],[16,.42],[19,.55],[22,.72],[25,.88],[28,.95],[30,.96]];
+function val(P, x){
+  var n = P.length, i = 0;
+  while (i < n-2 && x > P[i+1][0]) i++;
+  function slope(k){
+    var a = Math.max(0,k-1), b = Math.min(n-1,k+1);
+    return (P[b][1]-P[a][1])/(P[b][0]-P[a][0]);
+  }
+  var x0=P[i][0], x1=P[i+1][0], y0=P[i][1], y1=P[i+1][1], h=x1-x0, t=(x-x0)/h;
+  var m0=slope(i)*h, m1=slope(i+1)*h;
+  var t2=t*t, t3=t2*t;
+  var v=(2*t3-3*t2+1)*y0+(t3-2*t2+t)*m0+(-2*t3+3*t2)*y1+(t3-t2)*m1;
+  return Math.max(0, Math.min(1.02, v));
+}
+var PEAK = 17, CROSS = 21;
+(function(){
+  var best = -1, bx = 10;
+  for (var a=10; a<=30; a+=0.05){ var v=val(RW,a); if (v>best){best=v;bx=a;} }
+  PEAK = bx;
+  for (var a2=PEAK; a2<=30; a2+=0.05){ if (val(CT,a2) >= val(RW,a2)){ CROSS = a2; break; } }
+})();
+
+/* ---------- chart ---------- */
+var CX0=44, CX1=470, CY0=176, CYH=150;
+function cxp(a){ return CX0 + (a-10)/20*(CX1-CX0); }
+function cyp(v){ return CY0 - v*CYH; }
+function pathFor(P){
+  var d="";
+  for (var a=10; a<=30.001; a+=0.25){ d += (d===""?"M":"L") + cxp(a).toFixed(1) + "," + cyp(val(P,a)).toFixed(1); }
+  return d;
+}
+(function buildChart(){
+  var s = "";
+  s += '<rect x="'+cxp(14)+'" y="16" width="'+(cxp(15.99)-cxp(14))+'" height="'+(CY0-16)+'" fill="#dbe4ff"/>';
+  s += '<text x="'+((cxp(14)+cxp(16))/2)+'" y="'+(CY0-6)+'" text-anchor="middle" font-size="11" font-weight="800" fill="#3b5bdb">YEAR 9</text>';
+  s += '<line x1="'+CX0+'" y1="'+CY0+'" x2="'+CX1+'" y2="'+CY0+'" stroke="#1b1f3b" stroke-width="2"/>';
+  s += '<line x1="'+CX0+'" y1="16" x2="'+CX0+'" y2="'+CY0+'" stroke="#1b1f3b" stroke-width="2"/>';
+  s += '<path d="'+pathFor(RW)+'" fill="none" stroke="#e5484d" stroke-width="4" stroke-linecap="round"/>';
+  s += '<path d="'+pathFor(CT)+'" fill="none" stroke="#3b5bdb" stroke-width="4" stroke-linecap="round"/>';
+  for (var a=10; a<=30; a+=5){
+    s += '<line x1="'+cxp(a)+'" y1="'+CY0+'" x2="'+cxp(a)+'" y2="'+(CY0+4)+'" stroke="#1b1f3b"/>';
+    s += '<text x="'+cxp(a)+'" y="'+(CY0+16)+'" text-anchor="middle" font-size="11" fill="#1b1f3b">'+a+'</text>';
+  }
+  s += '<text x="'+((CX0+CX1)/2)+'" y="214" text-anchor="middle" font-size="11" fill="#1b1f3b">Age (years)</text>';
+  s += '<text x="'+cxp(30)+'" y="'+(cyp(.46)+20)+'" text-anchor="end" font-size="11" font-weight="700" fill="#e5484d" stroke="#fff" stroke-width="4" paint-order="stroke">Reward-seeking and emotion</text>';
+  s += '<text x="'+cxp(30)+'" y="'+(cyp(.96)-10)+'" text-anchor="end" font-size="11" font-weight="700" fill="#3b5bdb" stroke="#fff" stroke-width="4" paint-order="stroke">Planning and self-control</text>';
+  s += '<line id="mk" x1="0" y1="16" x2="0" y2="'+CY0+'" stroke="#1b1f3b" stroke-width="2" stroke-dasharray="5 4"/>';
+  s += '<circle id="dR" r="7" fill="#e5484d" stroke="#1b1f3b" stroke-width="2.5"/>';
+  s += '<circle id="dC" r="7" fill="#3b5bdb" stroke="#1b1f3b" stroke-width="2.5"/>';
+  $("chart").innerHTML = s;
+})();
+
+/* ---------- wiring network ---------- */
+var NET = { edges: [], lines: [] };
+(function buildNet(){
+  var seed = 11;
+  function rnd(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+  var pts = [], i, j;
+  for (i=0;i<22;i++) pts.push([20+rnd()*260, 18+rnd()*164]);
+  var seen = {}, k = 0, svg = $("net"), html = "";
+  for (i=0;i<pts.length;i++){
+    var d = [];
+    for (j=0;j<pts.length;j++){ if (j!==i) d.push([Math.hypot(pts[i][0]-pts[j][0], pts[i][1]-pts[j][1]), j]); }
+    d.sort(function(a,b){return a[0]-b[0];});
+    for (var m=0;m<3;m++){
+      var jj = d[m][1], key = Math.min(i,jj)+"-"+Math.max(i,jj);
+      if (!seen[key]){ seen[key]=1; NET.edges.push({a:pts[i], b:pts[jj], core:(k%4===0), prune:12+rnd()*13}); k++; }
+    }
+  }
+  NET.edges.forEach(function(e,idx){
+    html += '<line id="e'+idx+'" x1="'+e.a[0].toFixed(0)+'" y1="'+e.a[1].toFixed(0)+'" x2="'+e.b[0].toFixed(0)+'" y2="'+e.b[1].toFixed(0)+'" stroke-linecap="round"/>';
+  });
+  pts.forEach(function(p){ html += '<circle cx="'+p[0].toFixed(0)+'" cy="'+p[1].toFixed(0)+'" r="4.5" fill="#1b1f3b"/>'; });
+  svg.innerHTML = html;
+})();
+
+/* ---------- age bands ---------- */
+function band(a){
+  if (a<=12) return ["Early adolescence", "The brain is just starting a huge rebuild. Reward and emotion systems are beginning to ramp up while planning is still very new."];
+  if (a<=14) return ["Early to mid adolescence", "Emotions and reward-seeking are climbing fast. The prefrontal cortex is under heavy construction, so reacting first and thinking second is common."];
+  if (a<=17) return ["Mid adolescence", "Reward-seeking peaks. Friends' approval feels huge, risks feel exciting, and the brakes (prefrontal cortex) are still catching up. Pruning is in full swing."];
+  if (a<=21) return ["Late adolescence", "Reward-seeking is easing and self-control keeps strengthening. Connections between the prefrontal cortex and amygdala are getting faster."];
+  if (a<=25) return ["Young adult", "Planning and self-control now outweigh impulse. The prefrontal cortex is close to fully mature, and pathways are streamlined."];
+  return ["Adult", "A well-connected, efficient brain. Emotions are still felt deeply, but the prefrontal cortex can calm them quickly. Learning continues, with more effort to rewire."];
+}
+
+/* ---------- update ---------- */
+function update(){
+  var a = parseInt($("age").value, 10);
+  var rw = val(RW,a), ct = val(CT,a), norm = Math.min(1, ct/0.96);
+  $("ageNum").textContent = a;
+  var b = band(a);
+  $("stageLabel").textContent = b[0];
+  $("desc").textContent = b[1];
+  $("y9").textContent = (a>=14 && a<=15) ? "That is Year 9!" : "";
+
+  $("pfcSolid").setAttribute("opacity", Math.pow(norm,1.5).toFixed(2));
+  var r = 9 + Math.min(1,rw)*9;
+  $("amy").setAttribute("r", r.toFixed(1));
+  $("glow").setAttribute("r", (r+12).toFixed(1));
+  $("glow").setAttribute("opacity", (rw*0.3).toFixed(2));
+  var lk = $("link");
+  lk.setAttribute("stroke-width", (1.5+ct*5).toFixed(1));
+  lk.setAttribute("stroke-dasharray", ct < 0.5 ? "4 4" : "none");
+
+  var kept = 0;
+  NET.edges.forEach(function(e,idx){
+    var el = $("e"+idx);
+    if (e.core){
+      el.setAttribute("stroke", "#12a594");
+      el.setAttribute("stroke-width", (1.2 + 2.6*((a-10)/20)).toFixed(1));
+      el.setAttribute("opacity", 1);
+      kept++;
+    } else {
+      var o = Math.max(0, Math.min(1, (e.prune - a)/1.5));
+      el.setAttribute("stroke", "#f5a524");
+      el.setAttribute("stroke-width", 1.1);
+      el.setAttribute("opacity", (o*0.85).toFixed(2));
+      if (o > 0.5) kept++;
+    }
+  });
+  var cn = Math.round(kept/NET.edges.length*100);
+
+  $("bCt").style.width = Math.round(norm*100)+"%"; $("pCt").textContent = Math.round(norm*100)+"%";
+  $("bRw").style.width = Math.round(Math.min(1,rw)*100)+"%"; $("pRw").textContent = Math.round(Math.min(1,rw)*100)+"%";
+  $("bCn").style.width = cn+"%"; $("pCn").textContent = cn+"%";
+
+  var x = cxp(a);
+  $("mk").setAttribute("x1", x); $("mk").setAttribute("x2", x);
+  $("dR").setAttribute("cx", x); $("dR").setAttribute("cy", cyp(Math.min(1,rw)));
+  $("dC").setAttribute("cx", x); $("dC").setAttribute("cy", cyp(ct));
+}
+$("age").addEventListener("input", update);
+update();
+
+/* ---------- Stage 1 missions ---------- */
+var missions = [
+  { q: "Find the age where reward-seeking and emotion are at their PEAK.", target: function(){return PEAK;}, tol: 1,
+    win: function(){ return "Yes! Reward-seeking peaks in mid adolescence, around " + Math.round(PEAK) + ". That is a time of big feelings and strong pull towards new experiences and friends."; } },
+  { q: "Find the age where planning and self-control OVERTAKE reward-seeking.", target: function(){return CROSS;}, tol: 1.5,
+    win: function(){ return "Spot on! In this model the lines cross at about " + Math.round(CROSS) + ". The brakes finally outweigh the gas pedal, which is why the prefrontal cortex is said to mature into the mid-20s."; } }
+];
+var mi = 0, tries = 0;
+function showMission(){
+  $("mTag").textContent = "Mission " + (mi+1) + " of " + missions.length;
+  $("mQ").textContent = missions[mi].q;
+  $("mFb").textContent = ""; $("mFb").className = "fb";
+  tries = 0;
+}
+showMission();
+$("lock").addEventListener("click", function(){
+  var m = missions[mi], a = parseInt($("age").value, 10), t = m.target(), fb = $("mFb");
+  if (Math.abs(a - t) <= m.tol){
+    addScore(tries === 0 ? 15 : 8);
+    fb.className = "fb ok"; fb.textContent = m.win();
+    mi++;
+    if (mi < missions.length){
+      $("lock").disabled = true;
+      setTimeout(function(){ showMission(); $("lock").disabled = false; }, 3200);
+    } else {
+      $("lock").disabled = true;
+      setNode(1,"done"); setNode(2,"now");
+      setTimeout(function(){ $("st2").classList.remove("hidden"); $("st2").scrollIntoView({behavior:"smooth", block:"start"}); }, 2200);
+    }
+  } else {
+    tries++;
+    fb.className = "fb no";
+    fb.textContent = "Not quite. Look at the chart and try an age " + (a < t ? "older" : "younger") + " than " + a + ".";
+  }
+});
+
+/* ---------- Stage 2: sort ---------- */
+var cards = shuffle([
+  {t:"Acts first and thinks later when something exciting happens", a:"ado", e:"The reward and emotion systems are in front while the planning centre is still catching up."},
+  {t:"Weighs up long-term consequences before acting", a:"adu", e:"A mature prefrontal cortex handles planning and judging consequences."},
+  {t:"Approval from friends feels intensely rewarding", a:"ado", e:"The adolescent reward system is highly sensitive to social rewards, which is why peers can have such a strong influence."},
+  {t:"Quickly calms a strong emotional reaction", a:"adu", e:"The link between the prefrontal cortex and amygdala is thicker and faster in adults."},
+  {t:"Feels sleepy late at night and finds early mornings hard", a:"ado", e:"The body clock shifts later during puberty. Teens need about 8 to 10 hours of sleep."},
+  {t:"Is actively pruning unused connections", a:"ado", e:"Pruning is at its peak in adolescence: use it or lose it."},
+  {t:"Has well-established, efficient pathways", a:"adu", e:"By adulthood pruning and myelination have mostly finished, so signals travel fast but are harder to rewire."},
+  {t:"Seeks new experiences and thrills", a:"ado", e:"A strong drive for novelty helps teens learn and explore identity, but it can also bring risk."}
+]);
+var ci = 0, answered = false;
+function showCard(){
+  answered = false;
+  $("sortProg").textContent = "CARD " + (ci+1) + " OF " + cards.length;
+  $("sortCard").textContent = cards[ci].t;
+  $("sortExplain").className = "explain";
+  $("pickAdo").disabled = false; $("pickAdu").disabled = false;
+  $("sortNext").disabled = true;
+  $("sortNext").textContent = (ci === cards.length-1) ? "Finish sorting" : "Next card";
+}
+function sortPick(choice){
+  if (answered) return;
+  answered = true;
+  var c = cards[ci], ok = (choice === c.a);
+  if (ok) addScore(10);
+  var chip = document.createElement("span");
+  chip.className = "chip" + (ok ? "" : " miss");
+  chip.textContent = (ok ? "✓ " : "✗ ") + c.t;
+  (c.a === "ado" ? $("listAdo") : $("listAdu")).appendChild(chip);
+  var ex = $("sortExplain");
+  ex.className = "explain show";
+  ex.innerHTML = "<b>" + (ok ? "Correct. " : "Not quite: this one is " + (c.a === "ado" ? "adolescent" : "adult") + ". ") + "</b>" + c.e;
+  $("pickAdo").disabled = true; $("pickAdu").disabled = true;
+  $("sortNext").disabled = false;
+}
+$("pickAdo").addEventListener("click", function(){ sortPick("ado"); });
+$("pickAdu").addEventListener("click", function(){ sortPick("adu"); });
+$("sortNext").addEventListener("click", function(){
+  ci++;
+  if (ci < cards.length){ showCard(); }
+  else {
+    $("sortNext").disabled = true;
+    setNode(2,"done"); setNode(3,"now");
+    $("st3").classList.remove("hidden"); $("st3").scrollIntoView({behavior:"smooth", block:"start"});
+  }
+});
+showCard();
+
+/* ---------- Stage 3: pause button ---------- */
+var scen = [
+  { t:"Someone sends a nasty comment in the group chat and you feel a hot rush of anger.",
+    o:[["Reply straight away while you are fired up", 0], ["Put the phone down, take a few slow breaths, then decide whether to reply", 1], ["Get others to pile on so you feel backed up", 0]],
+    e:"Pausing and breathing gives the prefrontal cortex time to catch up with the amygdala's alarm. Most heated moments pass in minutes." },
+  { t:"At a party, someone dares you to do something that feels risky and you are not sure.",
+    o:[["Do it quickly before you can think about it", 0], ["Step away for a minute and check in with a mate you trust", 1], ["Ignore how you feel and go along with the group", 0]],
+    e:"Peer approval is very rewarding for the teen brain. Stepping away and checking with someone trustworthy slows things down enough for good judgement to kick in." },
+  { t:"It is the night before a big assessment and your mind will not switch off.",
+    o:[["Scroll your socials until 2am", 0], ["Do a short wind-down or walk, then get a proper night of sleep", 1], ["Stay up cramming until you drop", 0]],
+    e:"Teen brains need about 8 to 10 hours of sleep. Sleep and movement help the prefrontal cortex work well and help you remember what you studied." },
+  { t:"A friend tells you they have been feeling really down and are thinking about dropping out of school.",
+    o:[["Tell them to toughen up", 0], ["Listen without judging, ask open questions and encourage them to talk to a trusted adult", 1], ["Promise to keep it a secret no matter what", 0]],
+    e:"Listening helps a friend feel connected, and trusted adults and services can give support you cannot. If you are worried about someone's safety, tell a trusted adult." }
+];
+scen = shuffle(scen);
+var si = 0, sAnswered = false;
+function showScen(){
+  sAnswered = false;
+  var s = scen[si];
+  $("scProg").textContent = "SCENARIO " + (si+1) + " OF " + scen.length;
+  $("scText").textContent = s.t;
+  $("scExplain").className = "explain";
+  var box = $("scOpts"); box.innerHTML = "";
+  shuffle(s.o).forEach(function(op){
+    var b = document.createElement("button");
+    b.className = "opt"; b.textContent = op[0]; b.dataset.good = op[1];
+    b.addEventListener("click", function(){ pickOpt(b); });
+    box.appendChild(b);
+  });
+  $("scNext").disabled = true;
+  $("scNext").textContent = (si === scen.length-1) ? "See my results" : "Next scenario";
+}
+function pickOpt(btn){
+  if (sAnswered) return;
+  sAnswered = true;
+  var ok = btn.dataset.good === "1";
+  if (ok) addScore(10);
+  Array.prototype.forEach.call($("scOpts").children, function(b){
+    b.disabled = true;
+    if (b.dataset.good === "1") b.classList.add("correct");
+  });
+  if (!ok) btn.classList.add("wrong");
+  var ex = $("scExplain");
+  ex.className = "explain show";
+  ex.innerHTML = "<b>" + (ok ? "Good choice. " : "Not the best choice. ") + "</b>" + scen[si].e;
+  $("scNext").disabled = false;
+}
+$("scNext").addEventListener("click", function(){
+  si++;
+  if (si < scen.length){ showScen(); }
+  else { finish(); }
+});
+showScen();
+
+/* ---------- finish ---------- */
+function finish(){
+  setNode(3,"done");
+  var max = 30 + 80 + 40, pct = score/max, name, sub;
+  if (pct >= 0.9){ name = "Neural Architect"; sub = "Outstanding. You understand how the brain changes and how to work with it."; }
+  else if (pct >= 0.7){ name = "Pathway Pro"; sub = "Great work. Your understanding is well wired."; }
+  else if (pct >= 0.4){ name = "Circuit Builder"; sub = "Solid start. A few more connections to strengthen."; }
+  else { name = "Synapse Starter"; sub = "You have made a start. Replay to build stronger pathways."; }
+  $("fin").textContent = score + " / " + max;
+  $("badge").textContent = name;
+  $("badgeSub").textContent = sub;
+  $("sum").classList.remove("hidden");
+  $("sum").scrollIntoView({behavior:"smooth", block:"start"});
+}
+</script>
+</body>
+</html>
